@@ -1,0 +1,6 @@
+{
+  "name": "Pauta — Sistema Jurídico Integrado",
+  "description": "Plataforma completa para escritórios de advocacia: sincronização por OAB via DJEN/CNJ e DataJud, processos separados por estado com dados de gabinetes, alertas de processos parados há mais de 50 dias, resumos e notificações automáticas para clientes via WhatsApp/E-mail, secretaria digital integrada aos portais PJe/e-SAJ/eproc, estúdio de peças com IA e painéis gerenciais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

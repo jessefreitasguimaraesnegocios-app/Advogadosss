@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "Firm": {
+      "title": "Firm",
+      "description": "Configuração principal do escritório jurídico autenticado.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "defaultOab": { "type": "string", "maxLength": 32 },
+        "defaultUf": { "type": "string", "maxLength": 2 },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "defaultOab", "defaultUf", "seeded", "createdAt", "updatedAt"]
+    },
+    "Lawyer": {
+      "title": "Lawyer",
+      "description": "Advogado cadastrado no escritório com OAB e seccionais.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "oabNumber": { "type": "string", "maxLength": 32 },
+        "oabUf": { "type": "string", "maxLength": 2 },
+        "extraUfs": { "type": "array" },
+        "specialty": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "oabNumber", "oabUf", "extraUfs", "specialty", "email", "phone", "createdAt", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Cliente do escritório vinculado a um advogado responsável.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "document": { "type": "string", "maxLength": 32 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 2 },
+        "lawyerId": { "type": "string", "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "document", "email", "phone", "city", "state", "lawyerId", "notes", "createdAt", "updatedAt"]
+    },
+    "LegalCase": {
+      "title": "LegalCase",
+      "description": "Ficha completa do processo judicial com dados do gabinete e sistema de origem.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cnjNumber": { "type": "string", "maxLength": 32 },
+        "uf": { "type": "string", "maxLength": 2 },
+        "tribunal": { "type": "string", "maxLength": 40 },
+        "system": { "type": "string", "enum": ["PJe", "e-SAJ", "eproc", "Projudi", "Outro"] },
+        "courtUnit": { "type": "string", "maxLength": 200 },
+        "judgeName": { "type": "string", "maxLength": 160 },
+        "courtPhone": { "type": "string", "maxLength": 60 },
+        "courtEmail": { "type": "string", "maxLength": 160 },
+        "balcaoUrl": { "type": "string", "maxLength": 500 },
+        "portalUrl": { "type": "string", "maxLength": 500 },
+        "caseClass": { "type": "string", "maxLength": 160 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "claimValue": { "type": "number" },
+        "instance": { "type": "string", "maxLength": 40 },
+        "status": {
+          "type": "string",
+          "enum": ["Abertura", "Em Andamento", "Prazo Aberto", "Concluso", "Aguardando Decisão", "Recurso", "Finalizado"]
+        },
+        "outcome": { "type": "string", "enum": ["Em Aberto", "Procedente", "Parcialmente Procedente", "Acordo", "Improcedente", "Extinto"] },
+        "lawyerId": { "type": "string", "maxLength": 128 },
+        "lawyerName": { "type": "string", "maxLength": 140 },
+        "clientId": { "type": "string", "maxLength": 128 },
+        "clientName": { "type": "string", "maxLength": 160 },
+        "clientPhone": { "type": "string", "maxLength": 40 },
+        "clientEmail": { "type": "string", "maxLength": 160 },
+        "opposingParty": { "type": "string", "maxLength": 180 },
+        "lastMovementDate": { "type": "string", "maxLength": 32 },
+        "lastMovementTitle": { "type": "string", "maxLength": 300 },
+        "unnotifiedCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "cnjNumber", "uf", "tribunal", "system", "courtUnit",
+        "judgeName", "courtPhone", "courtEmail", "balcaoUrl", "portalUrl",
+        "caseClass", "subject", "claimValue", "instance", "status", "outcome",
+        "lawyerId", "lawyerName", "clientId", "clientName", "clientPhone",
+        "clientEmail", "opposingParty", "lastMovementDate", "lastMovementTitle",
+        "unnotifiedCount", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "Movement": {
+      "title": "Movement",
+      "description": "Movimentação ou intimação processual com resumo IA e rascunhos de notificação.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "maxLength": 128 },
+        "cnjNumber": { "type": "string", "maxLength": 32 },
+        "uf": { "type": "string", "maxLength": 2 },
+        "tribunal": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 260 },
+        "rawText": { "type": "string", "maxLength": 8000 },
+        "aiSummary": { "type": "string", "maxLength": 3000 },
+        "whatsappDraft": { "type": "string", "maxLength": 3000 },
+        "emailSubject": { "type": "string", "maxLength": 240 },
+        "emailDraft": { "type": "string", "maxLength": 4000 },
+        "clientNotified": { "type": "boolean" },
+        "notifiedChannel": { "type": "string", "enum": ["Nenhum", "WhatsApp", "E-mail", "Ambos"] },
+        "notifiedAt": { "type": "string", "maxLength": 40 },
+        "source": { "type": "string", "enum": ["DJEN", "DataJud", "Manual"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "caseId", "cnjNumber", "uf", "tribunal", "date", "type",
+        "title", "rawText", "aiSummary", "whatsappDraft", "emailSubject",
+        "emailDraft", "clientNotified", "notifiedChannel", "notifiedAt",
+        "source", "createdAt", "updatedAt"
+      ]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Tarefa, prazo e fluxo de secretaria vinculado a um processo.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "maxLength": 128 },
+        "cnjNumber": { "type": "string", "maxLength": 32 },
+        "title": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "enum": ["Protocolo", "Prazo", "Audiência", "Ligação Gabinete", "Cliente", "Diligência", "Encerramento"] },
+        "stage": { "type": "string", "enum": ["Abertura", "Acompanhamento", "Comunicação", "Finalização"] },
+        "priority": { "type": "string", "enum": ["Alta", "Média", "Normal"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "assigneeLawyerId": { "type": "string", "maxLength": 128 },
+        "courtActionUrl": { "type": "string", "maxLength": 500 },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "caseId", "cnjNumber", "title", "category", "stage",
+        "priority", "dueDate", "assigneeLawyerId", "courtActionUrl",
+        "completed", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "Registro de ligação ou cobrança ao gabinete para processos parados (+50 dias).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "maxLength": 128 },
+        "cnjNumber": { "type": "string", "maxLength": 32 },
+        "contactName": { "type": "string", "maxLength": 160 },
+        "channel": { "type": "string", "enum": ["Telefone", "Balcão Virtual", "E-mail", "Presencial"] },
+        "outcome": { "type": "string", "maxLength": 300 },
+        "nextFollowUp": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "caseId", "cnjNumber", "contactName", "channel", "outcome", "nextFollowUp", "notes", "createdAt"]
+    },
+    "LegalPiece": {
+      "title": "LegalPiece",
+      "description": "Minuta de peça jurídica gerada por IA e editada pelo escritório.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "maxLength": 128 },
+        "cnjNumber": { "type": "string", "maxLength": 32 },
+        "pieceType": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 240 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "instructions": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Rascunho", "Revisada", "Protocolada"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "caseId", "cnjNumber", "pieceType", "title", "content", "instructions", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/firms/{firmId}": {
+      "schema": { "$ref": "Firm" },
+      "description": "Perfil raiz do escritório jurídico."
+    },
+    "/firms/{firmId}/lawyers/{lawyerId}": {
+      "schema": { "$ref": "Lawyer" },
+      "description": "Advogados pertencentes ao escritório."
+    },
+    "/firms/{firmId}/clients/{clientId}": {
+      "schema": { "$ref": "Client" },
+      "description": "Clientes cadastrados no escritório."
+    },
+    "/firms/{firmId}/cases/{caseId}": {
+      "schema": { "$ref": "LegalCase" },
+      "description": "Processos judiciais acompanhados."
+    },
+    "/firms/{firmId}/movements/{movementId}": {
+      "schema": { "$ref": "Movement" },
+      "description": "Movimentações e notificações enviadas aos clientes."
+    },
+    "/firms/{firmId}/tasks/{taskId}": {
+      "schema": { "$ref": "Task" },
+      "description": "Tarefas e prazos da secretaria jurídica."
+    },
+    "/firms/{firmId}/callLogs/{logId}": {
+      "schema": { "$ref": "CallLog" },
+      "description": "Registros de cobranças feitas a gabinetes."
+    },
+    "/firms/{firmId}/pieces/{pieceId}": {
+      "schema": { "$ref": "LegalPiece" },
+      "description": "Peças jurídicas geradas com inteligência artificial."
+    }
+  }
+}

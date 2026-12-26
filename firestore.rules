@@ -1,0 +1,405 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(firmId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == firmId;
+    }
+
+    function isStr(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(v, maxLen) {
+      return v is string && v.size() >= 1 && v.size() <= maxLen;
+    }
+
+    // Entity validation blueprints
+    function isValidFirm(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'defaultOab', 'defaultUf', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'defaultOab', 'defaultUf', 'seeded', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.name, 160)
+        && isStr(data.defaultOab, 32)
+        && isStr(data.defaultUf, 2)
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLawyer(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'oabNumber', 'oabUf', 'extraUfs', 'specialty', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'oabNumber', 'oabUf', 'extraUfs', 'specialty', 'email', 'phone', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.name, 140)
+        && isNonEmptyStr(data.oabNumber, 32)
+        && isNonEmptyStr(data.oabUf, 2)
+        && data.extraUfs is list
+        && data.extraUfs.size() <= 27
+        && (data.extraUfs.size() == 0 || (data.extraUfs[0] is string && data.extraUfs[0].size() <= 2))
+        && isStr(data.specialty, 120)
+        && isStr(data.email, 160)
+        && isStr(data.phone, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'document', 'email', 'phone', 'city', 'state', 'lawyerId', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'document', 'email', 'phone', 'city', 'state', 'lawyerId', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.name, 160)
+        && isStr(data.document, 32)
+        && isStr(data.email, 160)
+        && isStr(data.phone, 40)
+        && isStr(data.city, 100)
+        && isStr(data.state, 2)
+        && isStr(data.lawyerId, 128)
+        && isStr(data.notes, 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCase(data) {
+      return data.keys().hasAll([
+          'ownerId', 'cnjNumber', 'uf', 'tribunal', 'system', 'courtUnit',
+          'judgeName', 'courtPhone', 'courtEmail', 'balcaoUrl', 'portalUrl',
+          'caseClass', 'subject', 'claimValue', 'instance', 'status', 'outcome',
+          'lawyerId', 'lawyerName', 'clientId', 'clientName', 'clientPhone',
+          'clientEmail', 'opposingParty', 'lastMovementDate', 'lastMovementTitle',
+          'unnotifiedCount', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'cnjNumber', 'uf', 'tribunal', 'system', 'courtUnit',
+          'judgeName', 'courtPhone', 'courtEmail', 'balcaoUrl', 'portalUrl',
+          'caseClass', 'subject', 'claimValue', 'instance', 'status', 'outcome',
+          'lawyerId', 'lawyerName', 'clientId', 'clientName', 'clientPhone',
+          'clientEmail', 'opposingParty', 'lastMovementDate', 'lastMovementTitle',
+          'unnotifiedCount', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isNonEmptyStr(data.cnjNumber, 32)
+        && isNonEmptyStr(data.uf, 2)
+        && isNonEmptyStr(data.tribunal, 40)
+        && data.system in ['PJe', 'e-SAJ', 'eproc', 'Projudi', 'Outro']
+        && isStr(data.courtUnit, 200)
+        && isStr(data.judgeName, 160)
+        && isStr(data.courtPhone, 60)
+        && isStr(data.courtEmail, 160)
+        && isStr(data.balcaoUrl, 500)
+        && isStr(data.portalUrl, 500)
+        && isStr(data.caseClass, 160)
+        && isStr(data.subject, 200)
+        && data.claimValue is number && data.claimValue >= 0
+        && isStr(data.instance, 40)
+        && data.status in ['Abertura', 'Em Andamento', 'Prazo Aberto', 'Concluso', 'Aguardando Decisão', 'Recurso', 'Finalizado']
+        && data.outcome in ['Em Aberto', 'Procedente', 'Parcialmente Procedente', 'Acordo', 'Improcedente', 'Extinto']
+        && isStr(data.lawyerId, 128)
+        && isStr(data.lawyerName, 140)
+        && isStr(data.clientId, 128)
+        && isStr(data.clientName, 160)
+        && isStr(data.clientPhone, 40)
+        && isStr(data.clientEmail, 160)
+        && isStr(data.opposingParty, 180)
+        && isStr(data.lastMovementDate, 32)
+        && isStr(data.lastMovementTitle, 300)
+        && data.unnotifiedCount is number && data.unnotifiedCount >= 0
+        && isStr(data.notes, 4000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMovement(data) {
+      return data.keys().hasAll([
+          'ownerId', 'caseId', 'cnjNumber', 'uf', 'tribunal', 'date', 'type',
+          'title', 'rawText', 'aiSummary', 'whatsappDraft', 'emailSubject',
+          'emailDraft', 'clientNotified', 'notifiedChannel', 'notifiedAt',
+          'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'caseId', 'cnjNumber', 'uf', 'tribunal', 'date', 'type',
+          'title', 'rawText', 'aiSummary', 'whatsappDraft', 'emailSubject',
+          'emailDraft', 'clientNotified', 'notifiedChannel', 'notifiedAt',
+          'source', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.caseId)
+        && isNonEmptyStr(data.cnjNumber, 32)
+        && isStr(data.uf, 2)
+        && isStr(data.tribunal, 40)
+        && isNonEmptyStr(data.date, 32)
+        && isStr(data.type, 120)
+        && isNonEmptyStr(data.title, 260)
+        && isStr(data.rawText, 8000)
+        && isStr(data.aiSummary, 3000)
+        && isStr(data.whatsappDraft, 3000)
+        && isStr(data.emailSubject, 240)
+        && isStr(data.emailDraft, 4000)
+        && data.clientNotified is bool
+        && data.notifiedChannel in ['Nenhum', 'WhatsApp', 'E-mail', 'Ambos']
+        && isStr(data.notifiedAt, 40)
+        && data.source in ['DJEN', 'DataJud', 'Manual']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'ownerId', 'caseId', 'cnjNumber', 'title', 'category', 'stage',
+          'priority', 'dueDate', 'assigneeLawyerId', 'courtActionUrl',
+          'completed', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'caseId', 'cnjNumber', 'title', 'category', 'stage',
+          'priority', 'dueDate', 'assigneeLawyerId', 'courtActionUrl',
+          'completed', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isStr(data.caseId, 128)
+        && isStr(data.cnjNumber, 32)
+        && isNonEmptyStr(data.title, 240)
+        && data.category in ['Protocolo', 'Prazo', 'Audiência', 'Ligação Gabinete', 'Cliente', 'Diligência', 'Encerramento']
+        && data.stage in ['Abertura', 'Acompanhamento', 'Comunicação', 'Finalização']
+        && data.priority in ['Alta', 'Média', 'Normal']
+        && isStr(data.dueDate, 32)
+        && isStr(data.assigneeLawyerId, 128)
+        && isStr(data.courtActionUrl, 500)
+        && data.completed is bool
+        && isStr(data.notes, 2000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCallLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'caseId', 'cnjNumber', 'contactName', 'channel',
+          'outcome', 'nextFollowUp', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'caseId', 'cnjNumber', 'contactName', 'channel',
+          'outcome', 'nextFollowUp', 'notes', 'createdAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.caseId)
+        && isNonEmptyStr(data.cnjNumber, 32)
+        && isStr(data.contactName, 160)
+        && data.channel in ['Telefone', 'Balcão Virtual', 'E-mail', 'Presencial']
+        && isNonEmptyStr(data.outcome, 300)
+        && isStr(data.nextFollowUp, 32)
+        && isStr(data.notes, 2000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPiece(data) {
+      return data.keys().hasAll([
+          'ownerId', 'caseId', 'cnjNumber', 'pieceType', 'title',
+          'content', 'instructions', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'caseId', 'cnjNumber', 'pieceType', 'title',
+          'content', 'instructions', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isStr(data.caseId, 128)
+        && isStr(data.cnjNumber, 32)
+        && isNonEmptyStr(data.pieceType, 120)
+        && isNonEmptyStr(data.title, 240)
+        && isStr(data.content, 25000)
+        && isStr(data.instructions, 2000)
+        && data.status in ['Rascunho', 'Revisada', 'Protocolada']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /firms/{firmId} {
+      allow get: if isValidId(firmId) && isVerifiedOwner(firmId);
+      allow create: if isValidId(firmId)
+        && isVerifiedOwner(firmId)
+        && isValidFirm(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(firmId)
+        && isSignedIn()
+        && isValidFirm(incoming())
+        && isVerifiedOwner(firmId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'defaultOab', 'defaultUf', 'seeded', 'updatedAt']);
+      allow delete: if false;
+
+      match /lawyers/{lawyerId} {
+        allow get: if isValidId(firmId) && isValidId(lawyerId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(lawyerId)
+          && isVerifiedOwner(firmId)
+          && isValidLawyer(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(firmId) && isValidId(lawyerId)
+          && isSignedIn()
+          && isValidLawyer(incoming())
+          && isVerifiedOwner(firmId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'oabNumber', 'oabUf', 'extraUfs', 'specialty', 'email', 'phone', 'updatedAt']);
+        allow delete: if isValidId(firmId) && isValidId(lawyerId) && isVerifiedOwner(firmId);
+      }
+
+      match /clients/{clientId} {
+        allow get: if isValidId(firmId) && isValidId(clientId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(clientId)
+          && isVerifiedOwner(firmId)
+          && isValidClient(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(firmId) && isValidId(clientId)
+          && isSignedIn()
+          && isValidClient(incoming())
+          && isVerifiedOwner(firmId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'document', 'email', 'phone', 'city', 'state', 'lawyerId', 'notes', 'updatedAt']);
+        allow delete: if isValidId(firmId) && isValidId(clientId) && isVerifiedOwner(firmId);
+      }
+
+      match /cases/{caseId} {
+        allow get: if isValidId(firmId) && isValidId(caseId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(caseId)
+          && isVerifiedOwner(firmId)
+          && isValidCase(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(firmId) && isValidId(caseId)
+          && isSignedIn()
+          && isValidCase(incoming())
+          && isVerifiedOwner(firmId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'cnjNumber', 'uf', 'tribunal', 'system', 'courtUnit', 'judgeName',
+              'courtPhone', 'courtEmail', 'balcaoUrl', 'portalUrl', 'caseClass',
+              'subject', 'claimValue', 'instance', 'status', 'outcome', 'lawyerId',
+              'lawyerName', 'clientId', 'clientName', 'clientPhone', 'clientEmail',
+              'opposingParty', 'lastMovementDate', 'lastMovementTitle',
+              'unnotifiedCount', 'notes', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(firmId) && isValidId(caseId) && isVerifiedOwner(firmId);
+      }
+
+      match /movements/{movementId} {
+        allow get: if isValidId(firmId) && isValidId(movementId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(movementId)
+          && isVerifiedOwner(firmId)
+          && isValidMovement(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(firmId) && isValidId(movementId)
+          && isSignedIn()
+          && isValidMovement(incoming())
+          && isVerifiedOwner(firmId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().caseId == existing().caseId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['aiSummary', 'whatsappDraft', 'emailSubject', 'emailDraft', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['clientNotified', 'notifiedChannel', 'notifiedAt', 'updatedAt'])
+          );
+        allow delete: if isValidId(firmId) && isValidId(movementId) && isVerifiedOwner(firmId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(firmId) && isValidId(taskId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(taskId)
+          && isVerifiedOwner(firmId)
+          && isValidTask(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(firmId) && isValidId(taskId)
+          && isSignedIn()
+          && isValidTask(incoming())
+          && isVerifiedOwner(firmId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'caseId', 'cnjNumber', 'title', 'category', 'stage', 'priority',
+            'dueDate', 'assigneeLawyerId', 'courtActionUrl', 'completed',
+            'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(firmId) && isValidId(taskId) && isVerifiedOwner(firmId);
+      }
+
+      match /callLogs/{logId} {
+        allow get: if isValidId(firmId) && isValidId(logId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(logId)
+          && isVerifiedOwner(firmId)
+          && isValidCallLog(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(firmId) && isValidId(logId) && isVerifiedOwner(firmId);
+      }
+
+      match /pieces/{pieceId} {
+        allow get: if isValidId(firmId) && isValidId(pieceId) && isVerifiedOwner(firmId);
+        allow list: if isVerifiedOwner(firmId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(firmId) && isValidId(pieceId)
+          && isVerifiedOwner(firmId)
+          && isValidPiece(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(firmId) && isValidId(pieceId)
+          && isSignedIn()
+          && isValidPiece(incoming())
+          && isVerifiedOwner(firmId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'pieceType', 'content', 'instructions', 'status', 'updatedAt']);
+        allow delete: if isValidId(firmId) && isValidId(pieceId) && isVerifiedOwner(firmId);
+      }
+    }
+  }
+}
